@@ -1,0 +1,7 @@
+{
+    "files.exclude": {
+        "feed-builder": true,
+        "feed-server": true,
+        "scripts": true
+    }   
+}

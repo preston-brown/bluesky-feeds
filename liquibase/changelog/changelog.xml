@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+	<changeSet id="1" author="Me">
+		<createTable tableName="post">
+			<column name="id" type="integer" autoIncrement="true">
+				<constraints primaryKey="true" nullable="false" />
+			</column>
+			<column name="type" type="varchar(10)">
+				<constraints nullable="false" />
+			</column>
+			<column name="uri" type="varchar(255)">
+				<constraints nullable="false" />
+			</column>
+			<column name="cid" type="varchar(255)">
+				<constraints nullable="false" />
+			</column>
+			<column name="author" type="varchar(255)">
+				<constraints nullable="false" />
+			</column>
+			<column name="reply_parent" type="varchar(255)" />
+			<column name="reply_root" type="varchar(255)" />
+			<column name="reposted_uri" type="varchar(255)" />
+			<column name="indexed_at" type="datetime">
+				<constraints nullable="false" />
+			</column>
+			<column name="seen" type="boolean">
+				<constraints nullable="false" />
+			</column>
+			<column name="seen_at" type="datetime"/>
+			<column name="likes" type="integer">
+				<constraints nullable="false" />
+			</column>
+			<column name="reposts" type="integer">
+				<constraints nullable="false" />
+			</column>
+		</createTable>
+	</changeSet>
+
+
+
+</databaseChangeLog>

@@ -1,0 +1,57 @@
+services:
+  database:
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:?REQUIRED}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?REQUIRED}
+      POSTGRES_DB: ${DATABASE_NAME:?REQUIRED}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U admin -d bs" ]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+    image: postgres:17
+    ports:
+      - "6100:5432"
+  feed-builder:
+    build: 
+      context: ./feed-builder
+    depends_on:
+      liquibase:
+        condition: service_completed_successfully
+    environment:
+      BLUESKY_USERNAME: ${BLUESKY_USERNAME:?REQUIRED}
+      BLUESKY_PASSWORD: ${BLUESKY_PASSWORD:?REQUIRED}
+      BLUESKY_ACCOUNT_TO_FOLLOW: ${BLUESKY_ACCOUNT_TO_FOLLOW:?REQUIRED}
+      DATABASE_HOST: ${DATABASE_HOST:?REQUIRED}
+      DATABASE_PORT: ${DATABASE_PORT:?REQUIRED}
+      DATABASE_NAME: ${DATABASE_NAME:?REQUIRED}
+      DATABASE_USER: ${DATABASE_USER:?REQUIRED}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?REQUIRED}
+  feed-server:
+    build: 
+      context: ./feed-server
+    depends_on:
+      liquibase:
+        condition: service_completed_successfully
+    environment:
+      AUTHENICATE_GET_FEED_SKELETON_USER: true
+      DATABASE_HOST: ${DATABASE_HOST:?REQUIRED}
+      DATABASE_PORT: ${DATABASE_PORT:?REQUIRED}
+      DATABASE_NAME: ${DATABASE_NAME:?REQUIRED}
+      DATABASE_USER: ${DATABASE_USER:?REQUIRED}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?REQUIRED}
+      FEED_HOSTNAME: ${FEED_HOSTNAME:?REQUIRED}
+      FEED_URI: ${FEED_URI:?REQUIRED}
+    ports:
+      - "6101:8000"
+  liquibase:
+    command: --defaults-file=/liquibase/changelog/liquibase.properties --log-level=warn update
+    depends_on:
+      database:
+        condition: service_healthy    
+    environment:
+      - LIQUIBASE_COMMAND_USERNAME=${DATABASE_USER:?REQUIRED}
+      - LIQUIBASE_COMMAND_PASSWORD=${DATABASE_USER:?REQUIRED}
+    image: liquibase/liquibase:4.33.0
+    volumes:
+      - ./liquibase/changelog:/liquibase/changelog      

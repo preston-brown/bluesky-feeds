@@ -1,0 +1,10 @@
+.dashboard-sections {
+  display: flex;
+  flex-direction: column;
+
+  gap: 2rem;
+}
+
+.dashboard-sections > section {
+  flex: none;
+}

@@ -1,0 +1,54 @@
+@if(metrics()) {
+<section class="card">
+  <h2>Message Processor</h2>
+  <div class="mp-lists">
+    <div class="mp-list">
+      <h3>Operations</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of opActionsArray(); track item.action) {
+          <tr>
+            <td>{{ item.action }}</td>
+            <td class="right-align">{{ item.count | number }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mp-list">
+      <h3>Collections</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of collectionsArray(); track item.collection_type) {
+          <tr>
+            <td>{{ item.collection_type }}</td>
+            <td class="right-align">{{ item.count | number }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mp-list">
+      <h3>Blah</h3>
+      <p>Out of Lexicon: {{ metrics().message_processor.out_of_lexicon_count }}</p>
+      <p>Incorrect record type: {{ metrics().message_processor.incorrect_record_type_count }}</p>
+      <p>OP missing CID: {{ metrics().message_processor.op_missing_cid_count }}</p>
+      <p>
+        Record missing raw data: {{ metrics().message_processor.record_without_raw_data_count }}
+      </p>
+    </div>
+  </div>
+</section>
+}

@@ -29,7 +29,7 @@ class Post(BaseModel):
     reposts = peewee.IntegerField(default=0)
     author = peewee.CharField()
     type = peewee.CharField()
-    reposted_uri = peewee.CharField()
+    repost_uri = peewee.CharField()
 
 class SubscriptionState(BaseModel):
     service = peewee.CharField(unique=True)

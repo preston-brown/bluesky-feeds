@@ -24,19 +24,19 @@ def handler(cursor: Optional[str], limit: int) -> dict:
     feed = []
     seen_at = datetime.now(timezone.utc)
     for post in posts:
-        post.seen, post.seen_at = True, seen_at
-        post.save()
         if post.type == 'repost':
             feed_item = {
-                'post': post.reposted_uri,
+                'post': post.uri,
                 'reason': {
                     "$type": "app.bsky.feed.defs#skeletonReasonRepost",
-                    "repost": post.uri
+                    "repost": post.repost_uri
                 }
             }
         else:
             feed_item = {'post': post.uri}
         feed.append(feed_item)
+        post.seen, post.seen_at = True, seen_at
+        post.save()
 
     cursor = CURSOR_EOF
     last_post = posts[-1] if posts else None
@@ -51,7 +51,8 @@ def handler(cursor: Optional[str], limit: int) -> dict:
 
 def _get_posts(limit: int) -> list[Post]:
     most_liked = list(Post.select().where(Post.seen == False).order_by(Post.likes.desc(), Post.indexed_at.desc()).limit(limit))
-    most_recent = list(Post.select().where((Post.seen == False) & (Post.reply_parent.is_null(True))).order_by(Post.indexed_at.desc()).limit(limit))
+    #most_recent = list(Post.select().where((Post.seen == False) & (Post.reply_parent.is_null(True))).order_by(Post.indexed_at.desc()).limit(limit))
+    most_recent = list(Post.select().where((Post.seen == False) & (Post.type == 'post')).order_by(Post.indexed_at.desc()).limit(limit))
 
     result, already_included = [], set()
 

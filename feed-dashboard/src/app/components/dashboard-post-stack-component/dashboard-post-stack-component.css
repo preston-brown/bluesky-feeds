@@ -1,0 +1,12 @@
+.right-align {
+  text-align: right;
+}
+
+.mp-lists {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.mp-list {
+  flex: 1;
+}

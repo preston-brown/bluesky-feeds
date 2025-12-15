@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import logging
 import os
 import pprint
+from queue import Queue
 import time
 
 import config
@@ -22,7 +23,7 @@ _INTERESTED_RECORDS = {
 }
 
 
-_INTERESTED_AUTHORS = set()
+_FOLLOWED_AUTHORS = set()
 
 client = Client()
 client.login(config.BLUESKY_USERNAME, config.BLUESKY_PASSWORD)
@@ -35,21 +36,22 @@ while True:
         cursor=cursor
     )
 
-    _INTERESTED_AUTHORS.update([item.did for item in data.follows])
+    _FOLLOWED_AUTHORS.update([item.did for item in data.follows])
     cursor = data.cursor
     if not cursor:
         break
     time.sleep(0.1)
 
-#with open('follows.txt', encoding='utf-8') as f:
+#with open('follows.txt', encoding='utf-16') as f:
 #    for line in f.readlines():
-#        _INTERESTED_AUTHORS.add(line.strip())
+#        _FOLLOWED_AUTHORS.add(line.strip())
 
 
-_INTERESTED_POSTS = set()
+_MONITOR_FOR_LIKES = set()
 
 for post in Post.select().where(Post.seen == False):
-    _INTERESTED_POSTS.add(post.uri)
+    _MONITOR_FOR_LIKES.add(post.uri)
+
 
 
 class DetailsLogger:
@@ -65,13 +67,17 @@ class DetailsLogger:
         if self._count % self._log_frequency == 0:
             self.log()
 
+    def subtract(self, key, value=1):
+        self.add(key, -1 * value)        
+
     def log(self):
         authors_followed = self._totals['authors_followed']
         messages_scanned = self._totals['messages_scanned']
-        posts_saved = self._totals['posts_saved']
+        rows_inserted = self._totals['rows_inserted']
         likes_added = self._totals['likes_added']
-        posts_deleted = self._totals['posts_deleted']
-        logging.info(f'Authors followed: {authors_followed:,} | Messages scanned: {messages_scanned:,} | Posts saved: {posts_saved:,} | Likes added: {likes_added:,} | Posts deleted: {posts_deleted:,}')
+        posts_monitored = self._totals['posts_monitored']
+        rows_deleted = self._totals['rows_deleted']
+        logging.info(f'\tAuthors followed: {authors_followed:,} | Messages scanned: {messages_scanned:,} | Rows inserted: {rows_inserted:,} | Posts monitored: {posts_monitored:,} | Likes added: {likes_added:,} | Rows deleted: {rows_deleted:,}')
 
     def set(self, key, value):
         self._totals[key] = value
@@ -79,8 +85,8 @@ class DetailsLogger:
 
 
 details_logger = DetailsLogger(10000)
-details_logger.set('authors_followed', len(_INTERESTED_AUTHORS))
-
+details_logger.set('authors_followed', len(_FOLLOWED_AUTHORS))
+details_logger.set('posts_monitored', len(_MONITOR_FOR_LIKES))
 
 def _get_ops_by_type(commit: models.ComAtprotoSyncSubscribeRepos.Commit) -> defaultdict:
     operation_by_type = defaultdict(lambda: {'created': [], 'deleted': []})
@@ -123,7 +129,7 @@ def operations_callback(ops: defaultdict) -> None:
     _process_reposts(ops)
     _process_posts_liked(ops)
     _process_posts_deleted(ops)
-    # TODO we need to delete reposts 
+
 
 def _process_posts_created(ops: defaultdict) -> None:
     rows_to_insert = []
@@ -135,24 +141,27 @@ def _process_posts_created(ops: defaultdict) -> None:
         if should_ignore_post(post):
             continue
 
-        if author in _INTERESTED_AUTHORS:
-            details_logger.add('posts_saved')
-            type, reply_root, reply_parent = 'post', None, None
-            if record.reply:
-                type = 'reply'
-                reply_root = record.reply.root.uri
-                reply_parent = record.reply.parent.uri
+        if author in _FOLLOWED_AUTHORS:
+            already_exists = Post.select().where(Post.uri == post['uri']).exists()
+            if not already_exists:
+                details_logger.add('rows_inserted')
+                type, reply_root, reply_parent = 'post', None, None
+                if record.reply:
+                    type = 'reply'
+                    reply_root = record.reply.root.uri
+                    reply_parent = record.reply.parent.uri
 
-            row = {
-                'uri': post['uri'],
-                'cid': post['cid'],
-                'reply_parent': reply_parent,
-                'reply_root': reply_root,
-                'author': author,
-                'type': type
-            }
-            rows_to_insert.append(row)
-            _INTERESTED_POSTS.add(post['uri'])
+                row = {
+                    'uri': post['uri'],
+                    'cid': post['cid'],
+                    'reply_parent': reply_parent,
+                    'reply_root': reply_root,
+                    'author': author,
+                    'type': type
+                }
+                rows_to_insert.append(row)
+                _MONITOR_FOR_LIKES.add(post['uri'])
+                details_logger.add('posts_monitored')
 
     if rows_to_insert:
         with db.atomic():
@@ -170,18 +179,25 @@ def _process_reposts(ops: defaultdict) -> None:
         if should_ignore_post(post):
             continue
 
-        if author in _INTERESTED_AUTHORS:
-            details_logger.add('posts_saved')
-            type = 'repost'
-            row = {
-                'uri': post['uri'],
-                'cid': post['cid'],
-                'author': author,
-                'type': type,
-                'reposted_uri': record['subject']['uri']
-            }
-            rows_to_insert.append(row)
-            _INTERESTED_POSTS.add(post['uri'])
+        if author in _FOLLOWED_AUTHORS:
+            reposted_uri = record['subject']['uri']
+            reposted_cid = record['subject']['cid']
+
+            already_exists = Post.select().where(Post.uri == reposted_uri).exists()
+
+            if not already_exists:
+                details_logger.add('rows_inserted')
+                type = 'repost'
+                row = {
+                    'uri': reposted_uri, 
+                    'cid': reposted_cid,
+                    'author': author,
+                    'type': type,
+                    'repost_uri': post['uri']
+                }
+                rows_to_insert.append(row)
+                _MONITOR_FOR_LIKES.add(reposted_uri)
+                details_logger.add('posts_monitored')
 
     if rows_to_insert:
         with db.atomic():
@@ -193,17 +209,19 @@ def _process_posts_liked(ops: defaultdict) -> None:
     for post in ops[models.ids.AppBskyFeedLike]['created']:
         details_logger.add('messages_scanned')
         post_uri = post['record']['subject']['uri']
-        if post_uri in _INTERESTED_POSTS:
+        if post_uri in _MONITOR_FOR_LIKES:
             details_logger.add('likes_added')
             Post.update(likes=Post.likes + 1).where(Post.uri == post_uri).execute()
 
 
 def _process_posts_deleted(ops: defaultdict) -> None:
-    posts_to_delete = ops[models.ids.AppBskyFeedPost]['deleted']
-    uris_to_delete = [post['uri'] for post in posts_to_delete if post['uri'] in _INTERESTED_POSTS]
-    if uris_to_delete:
-        Post.delete().where(Post.uri.in_(uris_to_delete))
-        details_logger.add('posts_deleted', len(uris_to_delete))
+    posts = ops[models.ids.AppBskyFeedPost]['deleted']
+    for post in posts:
+        if post['uri'] in _MONITOR_FOR_LIKES:
+            Post.delete().where(Post.uri == post['uri'])
+            details_logger.add('rows_deleted')
+            _MONITOR_FOR_LIKES.remove(post['uri'])
+            details_logger.subtract('posts_monitored')
 
 
 def is_archive_post(record: 'models.AppBskyFeedPost.Record') -> bool:

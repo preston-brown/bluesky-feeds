@@ -3,7 +3,7 @@ import logging
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv('local.env')
 
 SERVICE_DID = os.environ.get('SERVICE_DID')
 #HOSTNAME = os.environ['FEED_HOSTNAME']

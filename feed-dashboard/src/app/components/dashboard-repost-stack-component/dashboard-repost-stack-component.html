@@ -1,0 +1,31 @@
+<h2>Repost Stack</h2>
+<div class="mp-lists">
+  <div class="mp-list">
+    <h3>Size</h3>
+    <p>Posts: {{ metrics().repost_stack.size | number }}</p>
+    <p>Max Posts: {{ metrics().repost_stack.max_size | number }}</p>
+  </div>
+  <div class="mp-list">
+    <h3>Most Liked</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Rkey</th>
+          <th>Author</th>
+          <th>Likes</th>
+          <th>Reposted By</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(item of metrics().repost_stack.most_liked; track item.rkey) {
+        <tr>
+          <td>{{ item.rkey }}</td>
+          <td>{{ item.author }}</td>
+          <td>{{ item.likes | number }}</td>
+          <td>{{ item.reposted_by_author }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

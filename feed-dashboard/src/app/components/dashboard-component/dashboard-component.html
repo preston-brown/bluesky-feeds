@@ -1,0 +1,16 @@
+@if(metrics()) {
+<div>
+  <p>Uptime: {{ metrics().uptime | duration }}</p>
+  <p>Accounts Followed: {{ metrics().accounts_followed | number }}</p>
+  <p>Messages Received: {{ metrics().messages_received | number }}</p>
+  <p>
+    Average Messages per Second:
+    {{ metrics().messages_received / metrics().uptime | number : '1.0-0' }}
+  </p>
+  <p>Queue Size: {{ metrics().queue_size | number }}</p>
+  <app-dashboard-message-processor-component></app-dashboard-message-processor-component>
+  <app-dashboard-replies-component></app-dashboard-replies-component>
+  <app-dashboard-post-stack-component></app-dashboard-post-stack-component>
+  <app-dashboard-repost-stack-component></app-dashboard-repost-stack-component>
+</div>
+}

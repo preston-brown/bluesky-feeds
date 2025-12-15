@@ -1,0 +1,33 @@
+<section class="card">
+  <h2>Reply Tree</h2>
+  <div class="mp-lists">
+    <div class="mp-list">
+      <h3>Size</h3>
+      <p>Node Count: {{ metrics().reply_tree.node_count | number }}</p>
+      <p>Root Count: {{ metrics().reply_tree.root_count | number }}</p>
+      <p>Leaf Count: {{ metrics().reply_tree.leaf_count | number }}</p>
+      <p>Available Count: {{ metrics().reply_tree.available_count | number }}</p>
+    </div>
+    <div class="mp-list">
+      <h3>Most Liked</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Rkey</th>
+            <th>Author</th>
+            <th>Likes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(item of metrics().reply_tree.top; track item.rkey) {
+          <tr>
+            <td>{{ item.rkey }}</td>
+            <td>{{ item.author }}</td>
+            <td class="right-align">{{ item.likes | number }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

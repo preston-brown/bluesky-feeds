@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 import os
 
 import peewee
@@ -12,6 +12,10 @@ password = os.environ['DATABASE_PASSWORD']
 db = peewee.PostgresqlDatabase(database_name, host=host, port=port, user=username, password=password)
 
 
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
 class BaseModel(peewee.Model):
     class Meta:
         database = db
@@ -22,13 +26,13 @@ class Post(BaseModel):
     cid = peewee.CharField()
     reply_parent = peewee.CharField(null=True, default=None)
     reply_root = peewee.CharField(null=True, default=None)
-    indexed_at = peewee.DateTimeField(default=datetime.utcnow)
+    indexed_at = peewee.DateTimeField(default=utcnow)
     seen = peewee.BooleanField(default=False)
     likes = peewee.IntegerField(default=0)
     reposts = peewee.IntegerField(default=0)
     author = peewee.CharField()
     type = peewee.CharField()
-    reposted_uri = peewee.CharField()
+    repost_uri = peewee.CharField()
 
 
 class SubscriptionState(BaseModel):

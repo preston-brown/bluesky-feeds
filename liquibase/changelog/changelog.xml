@@ -13,17 +13,17 @@
 				<constraints nullable="false" />
 			</column>
 			<column name="uri" type="varchar(255)">
-				<constraints nullable="false" />
+				<constraints nullable="false" unique="true"/>
 			</column>
 			<column name="cid" type="varchar(255)">
 				<constraints nullable="false" />
 			</column>
-			<column name="author" type="varchar(255)">
+			<column name="author" type="varchar(255)" remarks="The author of the post or reply. For reposts, the person who clicked the repost button, not the original poster.">
 				<constraints nullable="false" />
 			</column>
 			<column name="reply_parent" type="varchar(255)" />
 			<column name="reply_root" type="varchar(255)" />
-			<column name="reposted_uri" type="varchar(255)" />
+			<column name="repost_uri" type="varchar(255)" />
 			<column name="indexed_at" type="datetime">
 				<constraints nullable="false" />
 			</column>
@@ -40,6 +40,40 @@
 		</createTable>
 	</changeSet>
 
+	<changeSet id="2" author="Me">
+		<createTable tableName="item">
+			<column name="id" type="integer" autoIncrement="true">
+				<constraints primaryKey="true" nullable="false" />
+			</column>
+			<column name="type" type="varchar(10)">
+				<constraints nullable="false" />
+			</column>
+			<column name="uri" type="varchar(255)">
+				<constraints nullable="false" unique="true"/>
+			</column>
+			<column name="cid" type="varchar(255)">
+				<constraints nullable="false" />
+			</column>
+			<column name="author" type="varchar(255)">
+				<constraints nullable="false" />
+			</column>
+			<column name="indexed_at" type="datetime">
+				<constraints nullable="false" />
+			</column>
+			<column name="seen" type="boolean">
+				<constraints nullable="false" />
+			</column>
+			<column name="ignore" type="boolean">
+				<constraints nullable="false" />
+			</column>
+			<column name="likes" type="integer">
+				<constraints nullable="false" />			
+			</column>
+			<column name="parent_uri" type="varchar(255)" />
+			<column name="reposted_as_uri" type="varchar(255)" />
+			<column name="reposted_by_author" type="varchar(255)" />
+		</createTable>
+	</changeSet>
 
 
 </databaseChangeLog>

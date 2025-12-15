@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bluesky Dashboard</title>
+</head>
+<body>
+    <h1>Bluesky Feed Dashboard</h1>
+    <ul id="feed"></ul>
+
+    <script>
+        // 1. Connect to the WebSocket
+        const ws = new WebSocket("ws://localhost:8000/ws");
+
+        // 2. Handle connection open
+        ws.onopen = () => {
+            console.log("Connected to WebSocket server");
+        };
+
+        // 3. Handle incoming messages
+        ws.onmessage = (event) => {
+            // Parse JSON sent from the server
+            const data = JSON.parse(event.data);
+
+            // Example: display ops in a list
+            const feed = document.getElementById("feed");
+
+            // data may contain multiple ops
+            data.forEach(op => {
+                const li = document.createElement("li");
+                li.textContent = `${op.record?.author || "unknown"}: ${op.uri}`;
+                feed.appendChild(li);
+            });
+        };
+
+        // 4. Handle connection close
+        ws.onclose = () => {
+            console.log("WebSocket connection closed");
+        };
+
+        // 5. Handle errors
+        ws.onerror = (err) => {
+            console.error("WebSocket error:", err);
+        };
+    </script>
+</body>
+</html>
